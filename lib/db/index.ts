@@ -22,6 +22,13 @@ export function initDb(): void {
 
   const database = getDb();
 
+  // Migration: Add name column to existing short_links table
+  const columnInfo = database.pragma('table_info(short_links)') as Array<{name: string}>;
+  const hasNameColumn = columnInfo.some(col => col.name === 'name');
+  if (!hasNameColumn) {
+    database.exec('ALTER TABLE short_links ADD COLUMN name TEXT CHECK(length(name) <= 100)');
+  }
+
   database.exec(`
     -- Users table for Google OAuth authentication
     CREATE TABLE IF NOT EXISTS users (
@@ -40,6 +47,7 @@ export function initDb(): void {
       id TEXT PRIMARY KEY,
       code TEXT UNIQUE NOT NULL,
       original_url TEXT NOT NULL,
+      name TEXT CHECK(length(name) <= 100),
       user_id INTEGER,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE

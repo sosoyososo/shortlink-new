@@ -16,12 +16,13 @@ interface Parameter {
 
 export default function CreateLinkPage() {
   const [url, setUrl] = useState('');
+  const [name, setName] = useState('');
   const [parameters, setParameters] = useState<Parameter[]>([
     { name: '', value: '', sort_order: 0 },
   ]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [createdLink, setCreatedLink] = useState<{ short_url: string; original_url: string } | null>(null);
+  const [createdLink, setCreatedLink] = useState<{ short_url: string; original_url: string; name: string | null } | null>(null);
 
   function addParameter() {
     if (parameters.length >= 5) return;
@@ -52,6 +53,7 @@ export default function CreateLinkPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           original_url: url,
+          name: name || undefined,
           parameters: parameters.filter(p => p.name && p.value),
         }),
       });
@@ -66,6 +68,7 @@ export default function CreateLinkPage() {
       setCreatedLink({
         short_url: data.link.short_url,
         original_url: data.link.original_url,
+        name: data.link.name,
       });
     } catch {
       setError('An error occurred');
@@ -80,6 +83,7 @@ export default function CreateLinkPage() {
 
   function reset() {
     setUrl('');
+    setName('');
     setParameters([{ name: '', value: '', sort_order: 0 }]);
     setCreatedLink(null);
   }
@@ -171,6 +175,21 @@ export default function CreateLinkPage() {
                   {error}
                 </div>
               )}
+
+              <div className="space-y-2">
+                <Label htmlFor="name">Link Name (optional)</Label>
+                <Input
+                  id="name"
+                  type="text"
+                  placeholder="My Link Name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={100}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Give your link a memorable name (max 100 characters)
+                </p>
+              </div>
 
               <div className="space-y-2">
                 <Label htmlFor="url">Destination URL</Label>

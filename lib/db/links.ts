@@ -30,11 +30,11 @@ export function getLinksByUserId(userId: number): LinkWithParams[] {
   });
 }
 
-export function createLink(userId: number | null, originalUrl: string, code: string): ShortLink {
+export function createLink(userId: number | null, originalUrl: string, code: string, name?: string): ShortLink {
   const db = getDb();
   const id = crypto.randomUUID();
-  db.prepare('INSERT INTO short_links (id, code, original_url, user_id) VALUES (?, ?, ?, ?)').run(id, code, originalUrl, userId);
-  return { id, code, original_url: originalUrl, user_id: userId, created_at: new Date().toISOString() };
+  db.prepare('INSERT INTO short_links (id, code, original_url, name, user_id) VALUES (?, ?, ?, ?, ?)').run(id, code, originalUrl, name || null, userId);
+  return { id, code, original_url: originalUrl, name: name || null, user_id: userId, created_at: new Date().toISOString() };
 }
 
 export function addLinkParameters(linkId: string, parameters: Array<{ name: string; value: string; sort_order: number }>): void {

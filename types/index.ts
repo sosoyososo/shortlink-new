@@ -24,6 +24,7 @@ export interface ShortLink {
   id: string;
   code: string;
   original_url: string;
+  name: string | null;
   user_id: number | null;
   created_at: string;
 }
@@ -49,6 +50,16 @@ export interface LinkWithParams extends ShortLink {
   parameters: LinkParameter[];
 }
 
+export interface LinkListItem {
+  id: string;
+  code: string;
+  original_url: string;
+  name: string | null;
+  created_at: string;
+  total_visits: number;
+  unique_users: number;
+}
+
 export interface LinkAnalytics {
   total_visits: number;
   unique_users: number;
@@ -67,6 +78,7 @@ export interface ApiResponse<T = unknown> {
 
 export interface CreateLinkInput {
   original_url: string;
+  name?: string;
   parameters?: Array<{
     name: string;
     value: string;
