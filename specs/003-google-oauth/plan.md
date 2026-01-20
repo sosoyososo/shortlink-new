@@ -1,92 +1,104 @@
-# Implementation Plan: Google OAuth Authentication
+# Implementation Plan: [FEATURE]
 
-**Branch**: `003-google-oauth` | **Date**: 2026-01-20 | **Spec**: [spec.md](spec.md)
-**Input**: Feature specification from `/specs/003-google-oauth/spec.md`
+**Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
+**Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
+
+**Note**: This template is filled in by the `/speckit.plan` command. See `.specify/templates/commands/plan.md` for the execution workflow.
 
 ## Summary
 
-Implement Google OAuth authentication using NextAuth.js v4, replacing the existing email/password auth. Users will sign in with their Google account, with automatic account creation on first login. Session managed via JWT tokens stored in secure cookies.
+[Extract from feature spec: primary requirement + technical approach from research]
 
 ## Technical Context
 
-| Aspect | Choice | Rationale |
-|--------|--------|-----------|
-| **Language/Version** | TypeScript 5.x | Project standard |
-| **Primary Dependencies** | next-auth v4 | Official Next.js auth solution |
-| **Storage** | SQLite (better-sqlite3) | Existing project uses SQLite |
-| **Testing** | Jest (existing) | Consistent with project |
-| **Target Platform** | Next.js App Router | Project architecture |
-| **Session Strategy** | JWT | Stateless, secure, scalable |
-| **User ID Strategy** | Integer AUTOINCREMENT | Aligns with original shortlink |
+<!--
+  ACTION REQUIRED: Replace the content in this section with the technical details
+  for the project. The structure here is presented in advisory capacity to guide
+  the iteration process.
+-->
+
+**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]  
+**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]  
+**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]  
+**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]  
+**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
+**Project Type**: [single/web/mobile - determines source structure]  
+**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]  
+**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]  
+**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
 
 ## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-- **Library-First**: Using NextAuth.js (well-tested library) instead of custom OAuth implementation
-- **Simplicity**: Single Google OAuth provider - no unnecessary complexity
-- **No Technology Leakage**: Specification remains technology-agnostic
+[Gates determined based on constitution file]
 
 ## Project Structure
 
 ### Documentation (this feature)
 
 ```text
-specs/003-google-oauth/
-├── plan.md              # This file
-├── research.md          # Phase 0 output
-├── data-model.md        # Phase 1 output
-├── quickstart.md        # Phase 1 output
-├── contracts/
-│   └── api.yaml         # API contracts
-└── tasks.md             # Phase 2 output (/speckit.tasks)
+specs/[###-feature]/
+├── plan.md              # This file (/speckit.plan command output)
+├── research.md          # Phase 0 output (/speckit.plan command)
+├── data-model.md        # Phase 1 output (/speckit.plan command)
+├── quickstart.md        # Phase 1 output (/speckit.plan command)
+├── contracts/           # Phase 1 output (/speckit.plan command)
+└── tasks.md             # Phase 2 output (/speckit.tasks command - NOT created by /speckit.plan)
 ```
 
-### Source Code (shortlink-new)
+### Source Code (repository root)
+<!--
+  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
+  for this feature. Delete unused options and expand the chosen structure with
+  real paths (e.g., apps/admin, packages/something). The delivered plan must
+  not include Option labels.
+-->
 
 ```text
-app/
-├── api/auth/[...nextauth]/route.ts    # NextAuth handler
-├── login/page.tsx                     # Login UI
-├── dashboard/layout.tsx               # Protected layout
-└── layout.tsx                         # Root with AuthProvider
+# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
+src/
+├── models/
+├── services/
+├── cli/
+└── lib/
 
-lib/
-├── auth-options.ts                    # NextAuth config
-└── db/
-    └── users.ts                       # User database operations
+tests/
+├── contract/
+├── integration/
+└── unit/
 
-components/
-└── auth-provider.tsx                  # Session provider wrapper
+# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
+backend/
+├── src/
+│   ├── models/
+│   ├── services/
+│   └── api/
+└── tests/
 
-types/
-└── index.ts                           # Updated User type
+frontend/
+├── src/
+│   ├── components/
+│   ├── pages/
+│   └── services/
+└── tests/
 
-middleware.ts                          # Route protection
+# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
+api/
+└── [same as backend above]
+
+ios/ or android/
+└── [platform-specific structure: feature modules, UI flows, platform tests]
 ```
 
-**Structure Decision**: Following existing shortlink-new project structure with NextAuth.js App Router conventions.
+**Structure Decision**: [Document the selected structure and reference the real
+directories captured above]
 
 ## Complexity Tracking
 
-> Not applicable - no constitution violations.
+> **Fill ONLY if Constitution Check has violations that must be justified**
 
-## Design Decisions Summary
-
-1. **NextAuth.js v4**: Official, secure, well-maintained
-2. **JWT Sessions**: Stateless, no DB lookups, scalable
-3. **Auto User Creation**: On first Google login
-4. **Google ID as Identifier**: Consistent with original shortlink project
-5. **Middleware Protection**: Simplest route protection pattern
-
-## Next Steps
-
-1. Run `/speckit.tasks` to generate implementation tasks
-2. Execute tasks in order:
-   - Install next-auth dependency
-   - Create/update database schema
-   - Implement auth-options.ts
-   - Create NextAuth route handler
-   - Create login page UI
-   - Add middleware for route protection
-   - Update types and integration
+| Violation | Why Needed | Simpler Alternative Rejected Because |
+|-----------|------------|-------------------------------------|
+| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
+| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |

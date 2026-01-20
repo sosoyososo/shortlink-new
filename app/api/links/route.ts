@@ -33,6 +33,7 @@ export async function GET() {
         id: link.id,
         code: link.code,
         original_url: link.original_url,
+        name: link.name,
         created_at: link.created_at,
         total_visits: stats.total_visits,
         unique_users: stats.unique_users,
@@ -76,7 +77,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Create link (user_id is NULL for anonymous users)
-    const link = createLink(userId, validated.original_url, code);
+    const link = createLink(userId, validated.original_url, code, validated.name);
 
     // Add parameters if provided
     if (validated.parameters && validated.parameters.length > 0) {
@@ -92,6 +93,7 @@ export async function POST(request: NextRequest) {
         code: link.code,
         short_url: `${appUrl}/${link.code}`,
         original_url: link.original_url,
+        name: link.name,
         parameters: validated.parameters || [],
         created_at: link.created_at,
         is_anonymous: !userId,

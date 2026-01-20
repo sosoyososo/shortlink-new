@@ -10,6 +10,7 @@ export const parameterSchema = z.object({
 
 export const createLinkSchema = z.object({
   original_url: urlSchema,
+  name: z.string().max(100).optional(),
   parameters: z.array(parameterSchema).max(5).optional(),
 });
 
