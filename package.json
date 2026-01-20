@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:proxy": "https_proxy=http://127.0.0.1:1083 HTTPS_PROXY=http://127.0.0.1:1083 node --require ./proxy-setup.js node_modules/.bin/next dev --port 3000",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
@@ -20,9 +21,11 @@
     "better-sqlite3": "^9.4.3",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
+    "https-proxy-agent": "^7.0.6",
     "lucide-react": "^0.378.0",
     "nanoid": "^5.0.7",
     "next": "14.2.3",
+    "next-auth": "^4.24.13",
     "qrcode": "^1.5.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

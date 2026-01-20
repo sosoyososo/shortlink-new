@@ -1,43 +1,35 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [user, setUser] = useState<{ email: string } | null>(null);
-  const router = useRouter();
+  const { data: session, status } = useSession();
   const pathname = usePathname();
+  const router = useRouter();
 
-  useEffect(() => {
-    // Check auth status
-    fetch('/api/auth/me')
-      .then(res => {
-        if (res.ok) return res.json();
-        throw new Error('Not authenticated');
-      })
-      .then(data => setUser(data.user))
-      .catch(() => {
-        router.push('/login');
-      });
-  }, [router]);
-
-  async function handleLogout() {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/login');
-    router.refresh();
+  if (status === 'loading') {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-muted-foreground">Loading...</div>
+      </div>
+    );
   }
 
-  if (!user) {
+  if (status === 'unauthenticated') {
+    router.push('/login');
     return null;
   }
+
+  const user = session?.user;
 
   return (
     <div className="min-h-screen bg-muted/50">
@@ -47,8 +39,19 @@ export default function DashboardLayout({
             ShortLink
           </Link>
           <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">{user.email}</span>
-            <Button variant="outline" size="sm" onClick={handleLogout}>
+            {user && (
+              <div className="flex items-center gap-3">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={user.image ?? undefined} alt={user.name ?? ''} />
+                  <AvatarFallback>{user.name?.charAt(0) ?? 'U'}</AvatarFallback>
+                </Avatar>
+                <div className="hidden sm:block">
+                  <p className="text-sm font-medium">{user.name}</p>
+                  <p className="text-xs text-muted-foreground">{user.email}</p>
+                </div>
+              </div>
+            )}
+            <Button variant="outline" size="sm" onClick={() => signOut({ callbackUrl: '/login' })}>
               Logout
             </Button>
           </div>

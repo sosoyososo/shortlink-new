@@ -1,15 +1,30 @@
 export interface User {
-  id: string;
+  id: number;
+  google_id: string;
   email: string;
-  password_hash: string;
+  name: string;
+  avatar_url?: string | null;
   created_at: string;
+}
+
+export interface CreateUserData {
+  googleId: string;
+  email: string;
+  name: string;
+  avatarUrl?: string | null;
+}
+
+export interface UpdateUserData {
+  email?: string;
+  name?: string;
+  avatarUrl?: string | null;
 }
 
 export interface ShortLink {
   id: string;
   code: string;
   original_url: string;
-  user_id: string | null;
+  user_id: number | null;
   created_at: string;
 }
 

@@ -23,20 +23,24 @@ export function initDb(): void {
   const database = getDb();
 
   database.exec(`
+    -- Users table for Google OAuth authentication
     CREATE TABLE IF NOT EXISTS users (
-      id TEXT PRIMARY KEY,
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      google_id TEXT UNIQUE NOT NULL,
       email TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL,
+      name TEXT NOT NULL,
+      avatar_url TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
-    CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email);
 
     CREATE TABLE IF NOT EXISTS short_links (
       id TEXT PRIMARY KEY,
       code TEXT UNIQUE NOT NULL,
       original_url TEXT NOT NULL,
-      user_id TEXT,
+      user_id INTEGER,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
@@ -65,7 +69,7 @@ export function initDb(): void {
       params TEXT,
       referer TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (link_id) REFERENCES short_links(id)
+      FOREIGN KEY (link_id) REFERENCES short_links(id) ON DELETE CASCADE
     );
 
     CREATE INDEX IF NOT EXISTS idx_link_visits_link_id ON link_visits(link_id);

@@ -1,23 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth-options';
 import { getLinksByUserId, createLink, addLinkParameters, isCodeAvailable } from '@/lib/db/links';
 import { getLinkStatsForList } from '@/lib/db/analytics';
 import { createLinkSchema } from '@/lib/validation';
 import { generateShortCode } from '@/lib/shortcode';
 import { initDb } from '@/lib/db';
 
+async function getAuthenticatedUserId(): Promise<number | null> {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return null;
+  return session.user.id as number;
+}
+
 export async function GET() {
   initDb();
 
   try {
-    const user = await getCurrentUser();
-    if (!user) {
+    const userId = await getAuthenticatedUserId();
+    if (!userId) {
       return NextResponse.json(
         { error: 'Not authenticated', code: 'UNAUTHORIZED' },
         { status: 401 }
       );
     }
-    const links = getLinksByUserId(user.id);
+
+    const links = getLinksByUserId(userId);
 
     const linksWithStats = links.map(link => {
       const stats = getLinkStatsForList(link.id);
@@ -45,7 +53,7 @@ export async function POST(request: NextRequest) {
   initDb();
 
   try {
-    const user = await getCurrentUser();
+    const userId = await getAuthenticatedUserId();
     const body = await request.json();
     const validated = createLinkSchema.parse(body);
 
@@ -68,7 +76,6 @@ export async function POST(request: NextRequest) {
     }
 
     // Create link (user_id is NULL for anonymous users)
-    const userId = user ? user.id : null;
     const link = createLink(userId, validated.original_url, code);
 
     // Add parameters if provided
@@ -87,7 +94,7 @@ export async function POST(request: NextRequest) {
         original_url: link.original_url,
         parameters: validated.parameters || [],
         created_at: link.created_at,
-        is_anonymous: !user,
+        is_anonymous: !userId,
       },
     }, { status: 201 });
   } catch (error) {
