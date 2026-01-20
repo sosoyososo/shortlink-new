@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth-options';
 import { getLinkByCode } from '@/lib/db/links';
 import { generateQRCodeBuffer } from '@/lib/qrcode';
 import { initDb } from '@/lib/db';
+
+async function getAuthenticatedUserId(): Promise<number | null> {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return null;
+  return session.user.id as number;
+}
 
 export async function GET(
   request: NextRequest,
@@ -11,7 +18,14 @@ export async function GET(
   initDb();
 
   try {
-    const user = await requireAuth();
+    const userId = await getAuthenticatedUserId();
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'Not authenticated', code: 'UNAUTHORIZED' },
+        { status: 401 }
+      );
+    }
+
     const link = getLinkByCode(params.code);
 
     if (!link) {
@@ -22,7 +36,7 @@ export async function GET(
     }
 
     // Check ownership
-    if (link.user_id !== user.id) {
+    if (link.user_id !== userId) {
       return NextResponse.json(
         { error: 'Not authorized to view this link', code: 'FORBIDDEN' },
         { status: 403 }
@@ -41,12 +55,6 @@ export async function GET(
       },
     });
   } catch (error) {
-    if (error instanceof Error && error.message === 'Unauthorized') {
-      return NextResponse.json(
-        { error: 'Not authenticated', code: 'UNAUTHORIZED' },
-        { status: 401 }
-      );
-    }
     console.error('QR code error:', error);
     return NextResponse.json(
       { error: 'Internal server error', code: 'INTERNAL_ERROR' },

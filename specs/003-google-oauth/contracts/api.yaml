@@ -1,0 +1,86 @@
+openapi: 3.0.3
+info:
+  title: Shortlink OAuth Authentication API
+  version: 1.0.0
+  description: API endpoints for Google OAuth authentication
+
+servers:
+  - url: http://localhost:3000
+    description: Development server
+  - url: https://shortlink.example.com
+    description: Production server
+
+paths:
+  /api/auth/signin:
+    get:
+      summary: Show sign-in page
+      description: Displays the login page with "Sign in with Google" button
+      responses:
+        '200':
+          description: Login page rendered successfully
+
+  /api/auth/signin/google:
+    get:
+      summary: Initiate Google OAuth
+      description: Redirects to Google OAuth consent screen
+      responses:
+        '302':
+          description: Redirect to Google OAuth
+          headers:
+            Location:
+              description: Google OAuth authorization URL
+
+  /api/auth/callback/google:
+    get:
+      summary: Google OAuth callback
+      description: Handles the redirect from Google after user grants permission
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Authorization code from Google
+      responses:
+        '302':
+          description: Successful login - redirect to dashboard
+        '401':
+          description: Authentication failed
+
+  /api/auth/signout:
+    post:
+      summary: Sign out user
+      description: Clears the session and signs the user out
+      responses:
+        '200':
+          description: Successfully signed out
+        '302':
+          description: Redirect to login page
+
+  /api/auth/session:
+    get:
+      summary: Get current session
+      description: Returns the current authenticated user's session data
+      security:
+        - cookieSession: []
+      responses:
+        '200':
+          description: Session data returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      email:
+                        type: string
+                      name:
+                        type: string
+                      image:
+                        type: string
+        '401':
+          description: No active session

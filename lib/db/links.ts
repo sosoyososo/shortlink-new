@@ -20,7 +20,7 @@ export function getLinkById(id: string): LinkWithParams | null {
   return { ...link, parameters: params };
 }
 
-export function getLinksByUserId(userId: string): LinkWithParams[] {
+export function getLinksByUserId(userId: number): LinkWithParams[] {
   const db = getDb();
   const links = db.prepare('SELECT * FROM short_links WHERE user_id = ? ORDER BY created_at DESC').all(userId) as ShortLink[];
 
@@ -30,7 +30,7 @@ export function getLinksByUserId(userId: string): LinkWithParams[] {
   });
 }
 
-export function createLink(userId: string | null, originalUrl: string, code: string): ShortLink {
+export function createLink(userId: number | null, originalUrl: string, code: string): ShortLink {
   const db = getDb();
   const id = crypto.randomUUID();
   db.prepare('INSERT INTO short_links (id, code, original_url, user_id) VALUES (?, ?, ?, ?)').run(id, code, originalUrl, userId);
@@ -47,7 +47,7 @@ export function addLinkParameters(linkId: string, parameters: Array<{ name: stri
   }
 }
 
-export function deleteLinkById(id: string, userId: string): boolean {
+export function deleteLinkById(id: string, userId: number): boolean {
   const db = getDb();
   const result = db.prepare('DELETE FROM short_links WHERE id = ? AND user_id = ?').run(id, userId);
   return result.changes > 0;
