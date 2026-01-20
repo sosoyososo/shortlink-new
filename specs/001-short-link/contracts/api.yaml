@@ -1,0 +1,285 @@
+# API Contracts
+
+## Authentication API
+
+### POST /api/auth/register
+
+Register a new user account.
+
+**Request**:
+```json
+{
+  "email": "user@example.com",
+  "password": "securePassword123"
+}
+```
+
+**Response** (201 Created):
+```json
+{
+  "success": true,
+  "user": {
+    "id": "uuid",
+    "email": "user@example.com",
+    "created_at": "2026-01-20T10:00:00Z"
+  }
+}
+```
+
+**Response** (400 Bad Request):
+```json
+{
+  "error": "Email already exists",
+  "code": "EMAIL_EXISTS"
+}
+```
+
+**Response** (400 Validation Error):
+```json
+{
+  "error": "Invalid email format",
+  "code": "VALIDATION_ERROR",
+  "details": [...]
+}
+```
+
+---
+
+### POST /api/auth/login
+
+Authenticate user and create session.
+
+**Request**:
+```json
+{
+  "email": "user@example.com",
+  "password": "securePassword123"
+}
+```
+
+**Response** (200 OK):
+```json
+{
+  "success": true,
+  "user": {
+    "id": "uuid",
+    "email": "user@example.com"
+  }
+}
+```
+
+**Response** (401 Unauthorized):
+```json
+{
+  "error": "Invalid email or password",
+  "code": "INVALID_CREDENTIALS"
+}
+```
+
+---
+
+### POST /api/auth/logout
+
+End user session.
+
+**Response** (200 OK):
+```json
+{
+  "success": true
+}
+```
+
+---
+
+## Links API
+
+### POST /api/links
+
+Create a new short link.
+
+**Headers**: `Cookie: session=<user_id>`
+
+**Request**:
+```json
+{
+  "original_url": "https://example.com/very/long/url",
+  "parameters": [
+    { "name": "utm_source", "value": "twitter", "sort_order": 0 },
+    { "name": "utm_campaign", "value": "launch", "sort_order": 1 }
+  ]
+}
+```
+
+**Response** (201 Created):
+```json
+{
+  "success": true,
+  "link": {
+    "id": "uuid",
+    "code": "abc123",
+    "short_url": "https://shortlink.example.com/abc123",
+    "original_url": "https://example.com/very/long/url",
+    "parameters": [
+      { "name": "utm_source", "value": "twitter", "sort_order": 0 },
+      { "name": "utm_campaign", "value": "launch", "sort_order": 1 }
+    ],
+    "created_at": "2026-01-20T10:00:00Z"
+  }
+}
+```
+
+**Response** (400 Validation Error):
+```json
+{
+  "error": "Invalid URL format",
+  "code": "INVALID_URL"
+}
+```
+
+**Response** (401 Unauthorized):
+```json
+{
+  "error": "Not authenticated",
+  "code": "UNAUTHORIZED"
+}
+```
+
+---
+
+### GET /api/links/:code
+
+Get link details with analytics.
+
+**Headers**: `Cookie: session=<user_id>`
+
+**Response** (200 OK):
+```json
+{
+  "success": true,
+  "link": {
+    "id": "uuid",
+    "code": "abc123",
+    "original_url": "https://example.com/very/long/url",
+    "short_url": "https://shortlink.example.com/abc123",
+    "parameters": [...],
+    "created_at": "2026-01-20T10:00:00Z",
+    "analytics": {
+      "total_visits": 150,
+      "unique_users": 120,
+      "visits_by_params": [
+        { "params": "utm_source=twitter", "count": 100 },
+        { "params": "utm_source=facebook", "count": 50 }
+      ],
+      "daily_stats": [
+        { "date": "2026-01-20", "visits": 25, "unique_users": 22 },
+        { "date": "2026-01-19", "visits": 30, "unique_users": 28 }
+      ]
+    }
+  }
+}
+```
+
+**Response** (403 Forbidden):
+```json
+{
+  "error": "Not authorized to view this link",
+  "code": "FORBIDDEN"
+}
+```
+
+**Response** (404 Not Found):
+```json
+{
+  "error": "Link not found",
+  "code": "NOT_FOUND"
+}
+```
+
+---
+
+### GET /api/links/:code/qr-code
+
+Get QR code image for a link.
+
+**Headers**: `Cookie: session=<user_id>`
+
+**Response**: `image/png` (binary data)
+
+**Response** (404 Not Found): Same as above
+
+---
+
+### GET /api/links
+
+List all links for authenticated user.
+
+**Query Parameters**:
+- `page` (default: 1)
+- `limit` (default: 20, max: 100)
+- `search` (optional, search in original_url)
+
+**Response** (200 OK):
+```json
+{
+  "success": true,
+  "links": [
+    {
+      "id": "uuid",
+      "code": "abc123",
+      "short_url": "https://shortlink.example.com/abc123",
+      "original_url": "https://example.com/long/url",
+      "created_at": "2026-01-20T10:00:00Z",
+      "total_visits": 150,
+      "unique_users": 120
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 45,
+    "total_pages": 3
+  }
+}
+```
+
+---
+
+## Public Redirect
+
+### GET /:code
+
+Redirect to original URL and track visit.
+
+**No authentication required**
+
+**Response** (302 Found):
+- `Location: <original_url>[?<params>]`
+
+**With configured parameters**:
+```
+GET /abc123?utm_source=twitter
+-> Redirects to https://example.com?utm_source=twitter
+```
+
+**Response** (404 Not Found):
+```json
+{
+  "error": "Link not found",
+  "code": "NOT_FOUND"
+}
+```
+
+---
+
+## Error Codes Reference
+
+| Code | HTTP Status | Description |
+|------|-------------|-------------|
+| VALIDATION_ERROR | 400 | Invalid input data |
+| INVALID_URL | 400 | URL format invalid |
+| INVALID_CREDENTIALS | 401 | Wrong email/password |
+| UNAUTHORIZED | 401 | Not logged in |
+| FORBIDDEN | 403 | Not link owner |
+| NOT_FOUND | 404 | Resource doesn't exist |
+| EMAIL_EXISTS | 409 | Email already registered |
+| INTERNAL_ERROR | 500 | Server error |

@@ -1,0 +1,106 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getCurrentUser } from '@/lib/auth';
+import { getLinksByUserId, createLink, addLinkParameters, isCodeAvailable } from '@/lib/db/links';
+import { getLinkStatsForList } from '@/lib/db/analytics';
+import { createLinkSchema } from '@/lib/validation';
+import { generateShortCode } from '@/lib/shortcode';
+import { initDb } from '@/lib/db';
+
+export async function GET() {
+  initDb();
+
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Not authenticated', code: 'UNAUTHORIZED' },
+        { status: 401 }
+      );
+    }
+    const links = getLinksByUserId(user.id);
+
+    const linksWithStats = links.map(link => {
+      const stats = getLinkStatsForList(link.id);
+      return {
+        id: link.id,
+        code: link.code,
+        original_url: link.original_url,
+        created_at: link.created_at,
+        total_visits: stats.total_visits,
+        unique_users: stats.unique_users,
+      };
+    });
+
+    return NextResponse.json({ success: true, links: linksWithStats });
+  } catch (error) {
+    console.error('Get links error:', error);
+    return NextResponse.json(
+      { error: 'Internal server error', code: 'INTERNAL_ERROR' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  initDb();
+
+  try {
+    const user = await getCurrentUser();
+    const body = await request.json();
+    const validated = createLinkSchema.parse(body);
+
+    // Generate unique short code
+    let code = generateShortCode(6);
+    let attempts = 0;
+    const maxAttempts = 10;
+
+    while (attempts < maxAttempts) {
+      if (isCodeAvailable(code)) break;
+      code = generateShortCode(6);
+      attempts++;
+    }
+
+    if (attempts >= maxAttempts) {
+      return NextResponse.json(
+        { error: 'Could not generate unique code', code: 'GENERATION_FAILED' },
+        { status: 500 }
+      );
+    }
+
+    // Create link (user_id is NULL for anonymous users)
+    const userId = user ? user.id : null;
+    const link = createLink(userId, validated.original_url, code);
+
+    // Add parameters if provided
+    if (validated.parameters && validated.parameters.length > 0) {
+      addLinkParameters(link.id, validated.parameters);
+    }
+
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+
+    return NextResponse.json({
+      success: true,
+      link: {
+        id: link.id,
+        code: link.code,
+        short_url: `${appUrl}/${link.code}`,
+        original_url: link.original_url,
+        parameters: validated.parameters || [],
+        created_at: link.created_at,
+        is_anonymous: !user,
+      },
+    }, { status: 201 });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'ZodError') {
+      return NextResponse.json(
+        { error: 'Invalid input', code: 'VALIDATION_ERROR' },
+        { status: 400 }
+      );
+    }
+    console.error('Create link error:', error);
+    return NextResponse.json(
+      { error: 'Internal server error', code: 'INTERNAL_ERROR' },
+      { status: 500 }
+    );
+  }
+}

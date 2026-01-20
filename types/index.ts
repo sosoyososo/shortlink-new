@@ -1,0 +1,70 @@
+export interface User {
+  id: string;
+  email: string;
+  password_hash: string;
+  created_at: string;
+}
+
+export interface ShortLink {
+  id: string;
+  code: string;
+  original_url: string;
+  user_id: string | null;
+  created_at: string;
+}
+
+export interface LinkParameter {
+  id: string;
+  link_id: string;
+  name: string;
+  value: string;
+  sort_order: number;
+}
+
+export interface LinkVisit {
+  id: string;
+  link_id: string;
+  fingerprint: string;
+  params: string | null;
+  referer: string | null;
+  created_at: string;
+}
+
+export interface LinkWithParams extends ShortLink {
+  parameters: LinkParameter[];
+}
+
+export interface LinkAnalytics {
+  total_visits: number;
+  unique_users: number;
+  visits_by_params: { params: string; count: number }[];
+  daily_stats: { date: string; visits: number; unique_users: number }[];
+}
+
+export interface ApiResponse<T = unknown> {
+  success: boolean;
+  data?: T;
+  error?: {
+    message: string;
+    code: string;
+  };
+}
+
+export interface CreateLinkInput {
+  original_url: string;
+  parameters?: Array<{
+    name: string;
+    value: string;
+    sort_order: number;
+  }>;
+}
+
+export interface RegisterInput {
+  email: string;
+  password: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
