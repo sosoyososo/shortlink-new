@@ -68,6 +68,40 @@ npm run build
 npm start
 ```
 
+## Production Deployment (Server)
+
+Server: `root@146.190.12.129` (PM2)
+
+```bash
+# 1. Sync files (from local)
+rsync -avz --exclude='node_modules' --exclude='.next' /path/to/shortlink/ root@146.190.12.129:/root/shortlink/ --delete
+
+# 2. SSH to server
+ssh root@146.190.12.129
+
+# 3. Install dependencies & build
+cd /root/shortlink
+npm install --no-audit --no-fund
+npm run build
+
+# 4. Restart PM2
+pm2 restart shortlink
+
+# 5. Verify
+curl -s -o /dev/null -w '%{http_code}' http://localhost:3000  # should return 200
+
+# Check logs
+pm2 logs shortlink
+```
+
+### PM2 Commands
+```bash
+pm2 status              # Check status
+pm2 logs shortlink      # View logs
+pm2 restart shortlink   # Restart
+pm2 monit               # Live monitor
+```
+
 ## Testing
 
 ```bash
