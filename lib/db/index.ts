@@ -2,7 +2,6 @@ import Database from 'better-sqlite3';
 import path from 'path';
 
 let db: Database.Database | null = null;
-let initialized = false;
 
 export function getDb(): Database.Database {
   if (db) return db;
@@ -17,16 +16,12 @@ export function getDb(): Database.Database {
 }
 
 export function initDb(): void {
-  if (initialized) return;
-  initialized = true;
-
   const database = getDb();
 
-  // Migration: Add name column to existing short_links table
-  const columnInfo = database.pragma('table_info(short_links)') as Array<{name: string}>;
-  const hasNameColumn = columnInfo.some(col => col.name === 'name');
-  if (!hasNameColumn) {
-    database.exec('ALTER TABLE short_links ADD COLUMN name TEXT CHECK(length(name) <= 100)');
+  // Check if tables exist using prepare() instead of pragma()
+  const tables = database.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='short_links'").get();
+  if (tables) {
+    return; // Tables already exist
   }
 
   database.exec(`
@@ -82,5 +77,15 @@ export function initDb(): void {
 
     CREATE INDEX IF NOT EXISTS idx_link_visits_link_id ON link_visits(link_id);
     CREATE INDEX IF NOT EXISTS idx_link_visits_fingerprint ON link_visits(fingerprint);
+
+    -- Anonymous link creation rate limiting
+    CREATE TABLE IF NOT EXISTS anon_creation_tracking (
+      ip_address TEXT NOT NULL,
+      date TEXT NOT NULL,
+      count INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (ip_address, date)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_anon_tracking_date ON anon_creation_tracking(date);
   `);
 }
