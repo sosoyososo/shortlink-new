@@ -95,3 +95,17 @@ export interface LoginInput {
   email: string;
   password: string;
 }
+
+// Rate limiting types
+export interface RateLimitResult {
+  allowed: boolean;
+  currentCount: number;
+  limit: number;
+  resetDate: string;
+}
+
+export interface RateLimitHeaders {
+  'X-RateLimit-Limit': string;
+  'X-RateLimit-Remaining': string;
+  'X-RateLimit-Reset': string;
+}

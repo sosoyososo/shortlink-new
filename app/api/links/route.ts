@@ -6,6 +6,11 @@ import { getLinkStatsForList } from '@/lib/db/analytics';
 import { createLinkSchema } from '@/lib/validation';
 import { generateShortCode } from '@/lib/shortcode';
 import { initDb } from '@/lib/db';
+import {
+  checkAndIncrementRateLimit,
+  getClientIp,
+  getRateLimitHeaders,
+} from '@/lib/db/rate-limit';
 
 async function getAuthenticatedUserId(): Promise<number | null> {
   const session = await getServerSession(authOptions);
@@ -58,6 +63,30 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validated = createLinkSchema.parse(body);
 
+    // Rate limiting for anonymous users only
+    let rateLimitResult = null;
+    if (!userId) {
+      const clientIp = getClientIp(request);
+      rateLimitResult = checkAndIncrementRateLimit(clientIp);
+
+      if (!rateLimitResult.allowed) {
+        return NextResponse.json(
+          {
+            error: 'Daily limit exceeded',
+            message: 'You have reached the maximum of 100 anonymous links per day. Please log in to continue.',
+            loginUrl: '/login',
+            retryAfter: rateLimitResult.resetDate,
+          },
+          {
+            status: 429,
+            headers: {
+              'Retry-After': rateLimitResult.resetDate,
+            },
+          }
+        );
+      }
+    }
+
     // Generate unique short code
     let code = generateShortCode(6);
     let attempts = 0;
@@ -86,6 +115,13 @@ export async function POST(request: NextRequest) {
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
+    // Build response headers
+    const headers: Record<string, string> = {};
+    if (rateLimitResult) {
+      const rateLimitHeaders = getRateLimitHeaders(rateLimitResult);
+      Object.assign(headers, rateLimitHeaders);
+    }
+
     return NextResponse.json({
       success: true,
       link: {
@@ -98,7 +134,7 @@ export async function POST(request: NextRequest) {
         created_at: link.created_at,
         is_anonymous: !userId,
       },
-    }, { status: 201 });
+    }, { status: 201, headers });
   } catch (error) {
     if (error instanceof Error && error.name === 'ZodError') {
       return NextResponse.json(
